@@ -313,7 +313,7 @@ const LOVE='sofia-m';const isLove=id=>id===LOVE&&me===LOVE;
 const cap=t=>t?t.charAt(0).toUpperCase()+t.slice(1):t;
 const pname=id=>id==='todos'?'Todo mundo':(P(id)?.name||'?');
 const hashPin=v=>{let h=2166136261;for(const c of 'serrao27:'+v){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0).toString(16)};
-const pcolor=id=>{const c=P(id)?.color;if(typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c))return c;const i=S.people.findIndex(p=>p.id===id);return COLORS[(i<0?0:i)%COLORS.length]};
+const pcolor=()=>'#c0912b';
 const initials=n=>String(n||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
 const avatar=(id,size)=>`<span class="av" style="background:${pcolor(id)}${size?`;width:${size}px;height:${size}px;font-size:${Math.round(size*.42)}px`:''}">${esc(initials(P(id)?.name||pname(id)))}</span>`;
 const pairText=(pair,except)=>pair.includes('todos')?'Todo mundo':cap(pair.filter(x=>x!==except).map(pname).join(' e '));
