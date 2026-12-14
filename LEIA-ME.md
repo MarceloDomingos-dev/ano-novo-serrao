@@ -26,7 +26,6 @@ São dois passos: criar o banco no Firebase (grátis) e subir os arquivos no Git
 
 Na primeira vez que alguém abrir o app, ele cria sozinho os dados da planilha no banco: cardápio, compras, escala e a turma.
 Cada pessoa escolhe o próprio nome e cria um PIN de 4 números. Depois, o celular lembra e entra direto.
-O PIN que a Sofia Miranda já criou foi mantido.
 
 No iPhone, o app da Tela de Início guarda o login separado do Safari. Por isso, faça o login já dentro do app instalado.
 
