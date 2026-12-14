@@ -1,5 +1,5 @@
 {
-const APPV='3';
+const APPV='4';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const brl=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
@@ -349,5 +349,11 @@ const SEED={"menu/2026-12-30-1": {"day": "2026-12-30", "order": 1, "meal": "Caf�
 })();
 addEventListener('offline',()=>toast('Sem internet. O app mostra os últimos dados salvos.'));
 addEventListener('online',()=>toast('Internet de volta.'));
-if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator){
+ // Quando sai uma versão nova, o celular troca sozinho e recarrega uma vez.
+ const had=!!navigator.serviceWorker.controller;let reloaded=false;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
+ addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})});
+}
 }
