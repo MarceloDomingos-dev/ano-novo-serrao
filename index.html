@@ -177,6 +177,9 @@ h1,h2,h3{margin:0;letter-spacing:-.025em}
 .login h2{font-size:13px;font-weight:600;color:var(--sub);margin:0 4px 8px}
 .ppl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .ppl button{display:flex;align-items:center;gap:10px;border:0;background:var(--card);box-shadow:var(--sh);border-radius:16px;padding:10px 12px;min-height:58px;text-align:left;font-size:16px;font-weight:500}
+.ppl button{justify-content:center;text-align:center;font-weight:600;color:var(--ink)}
+.ppl .nm{display:inline-block}
+.ppl .gl{display:block;height:3px;border-radius:3px;margin-top:6px;background:linear-gradient(90deg,#e8c56a,#f4e4b4 30%,#c9c9d0 55%,#e8c56a 80%,#f4e4b4)}
 .ppl button small{display:block;font-size:12px;color:var(--sub);font-weight:400}
 .login .note{color:var(--sub);font-size:13px;text-align:center;margin-top:20px}
 .toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:80;background:rgba(30,30,32,.92);color:#fff;padding:10px 16px;border-radius:14px;font-size:14px;max-width:90vw;display:none;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
@@ -440,7 +443,7 @@ function renderMe(){const p=P(me);$('#meBtn').innerHTML=p?`${avatar(me)}<span>${
 function renderLogin(){
  const show=!me||!P(me);
  $('#login').hidden=!(show&&S.loaded.has('people'));
- if(S.loaded.has('people'))$('#ppl').innerHTML=S.people.length?S.people.map(p=>`<button data-login="${esc(p.id)}">${avatar(p.id,36)}<span>${esc(p.name)}</span></button>`).join(''):'<p class="muted">A turma ainda não foi cadastrada.</p>';
+ if(S.loaded.has('people'))$('#ppl').innerHTML=S.people.length?S.people.map(p=>`<button data-login="${esc(p.id)}"><span class="nm">${esc(p.name)}<i class="gl" aria-hidden="true"></i></span></button>`).join(''):'<p class="muted">A turma ainda não foi cadastrada.</p>';
 }
 function render(){
  const y=scrollY;

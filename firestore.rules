@@ -1,5 +1,5 @@
 rules_version = '2';
-service cloud_firestore {
+service cloud.firestore {
   match /databases/{database}/documents {
     // Só as coleções do app. Qualquer pessoa com o link lê e grava nelas.
     match /{col}/{id} {
