@@ -1,0 +1,9 @@
+rules_version = '2';
+service cloud_firestore {
+  match /databases/{database}/documents {
+    // Só as coleções do app. Qualquer pessoa com o link lê e grava nelas.
+    match /{col}/{id} {
+      allow read, write: if col in ['people', 'items', 'menu', 'shifts', 'config'];
+    }
+  }
+}
