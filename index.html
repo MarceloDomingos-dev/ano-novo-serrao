@@ -233,7 +233,7 @@ h1,h2,h3{margin:0;letter-spacing:-.025em}
  </defs>
 </svg>
 
-<div id="login" class="login" hidden>
+<div id="login" class="login">
  <svg class="fw" aria-hidden="true"><use href="#fw"/></svg>
  <div class="in">
   <svg class="logo" role="img" aria-label="Logo Ano Novo no Serrão"><use href="#logo"/></svg>
@@ -442,7 +442,7 @@ function renderTabs(){$('#tabs').innerHTML=TABS.map(([k,l,ic])=>`<button class="
 function renderMe(){const p=P(me);$('#meBtn').innerHTML=p?`${avatar(me)}<span>${esc(isLove(me)?'Sofia':p.name)}</span>`:'Entrar'}
 function renderLogin(){
  const show=!me||!P(me);
- $('#login').hidden=!(show&&S.loaded.has('people'));
+ $('#login').hidden=!(!me||(show&&S.loaded.has('people')));
  if(S.loaded.has('people'))$('#ppl').innerHTML=S.people.length?S.people.map(p=>`<button data-login="${esc(p.id)}"><span class="nm">${esc(p.name)}<i class="gl" aria-hidden="true"></i></span></button>`).join(''):'<p class="muted">A turma ainda não foi cadastrada.</p>';
 }
 function render(){
