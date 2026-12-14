@@ -1,5 +1,5 @@
 // Suba CACHE junto com APPV (em app.js) a cada nova versão.
-const CACHE = 'serrao27-v2';
+const CACHE = 'serrao27-v3';
 const FILES = ['./', 'index.html', 'app.js', 'boot.js', 'config.js', 'manifest.json',
   'vendor/firebase-app.js', 'vendor/firebase-firestore.js',
   'fonts/inter-400.woff2', 'fonts/inter-500.woff2', 'fonts/inter-600.woff2', 'fonts/inter-700.woff2', 'fonts/inter-800.woff2',

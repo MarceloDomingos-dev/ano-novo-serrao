@@ -1,5 +1,5 @@
 {
-const APPV='2';
+const APPV='3';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const brl=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
@@ -305,7 +305,7 @@ document.addEventListener('click',async e=>{
   all.forEach(b=>b.disabled=true);try{await fn()}finally{all.forEach(b=>{if(b.isConnected)b.disabled=false})}return}
  if(a==='buy'){const it=S.items.find(i=>i.id===id);if(!it||pend.has(id))return;const nb=!it.bought;
   const setB=async v=>{pend.add(id);it.bought=v;render();const ok=await save(()=>db.collection('items').doc(id).update({bought:v}));pend.delete(id);if(!ok){it.bought=!v;render()}return ok};
-  if(await setB(nb))toast(nb?`${it.name} marcado como comprado.`:`${it.name} desmarcado.`,()=>setB(!nb));return}
+  await setB(nb);return}
  if(a==='item')return isAdm()&&sheetItem(id);
  if(a==='nota')return isAdm()&&sheetNota();
  if(a==='newitem')return isAdm()&&sheetItem(null);
