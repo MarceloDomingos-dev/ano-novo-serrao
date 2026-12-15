@@ -1,5 +1,5 @@
 {
-const APPV='4';
+const APPV='5';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const brl=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
@@ -113,7 +113,7 @@ function vHoje(){
   const p=P(me);
  const today=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
  return `<section class="hello"><svg class="fw" aria-hidden="true"><use href="#fw"/></svg>
-  <h1>Oi, ${esc(isLove(me)?'Amor':p?p.name:'')}</h1><p>${esc(today.charAt(0).toUpperCase()+today.slice(1))}</p></section>
+  <h1>Oi, ${esc(isLove(me)?'Amor':p?p.name:'')}!</h1><p>${esc(today.charAt(0).toUpperCase()+today.slice(1))}</p></section>
  <section class="hero">
   <div class="lbl"><span id="cdcap">Contagem para a virada</span><span>31/12 · 00:00</span></div>
   <div class="cd" id="cd"></div>
