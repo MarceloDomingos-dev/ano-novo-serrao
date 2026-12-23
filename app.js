@@ -1,5 +1,5 @@
 {
-const APPV='5';
+const APPV='6';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const brl=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
@@ -147,7 +147,8 @@ function vCompras(){
  if(shopFilter==='falta')items=items.filter(i=>!i.bought);
  if(shopFilter==='comprado')items=items.filter(i=>i.bought);
  if(q)items=items.filter(i=>(i.name||'').toLowerCase().includes(q));
- const cats=[];items.forEach(i=>{let g=cats.find(x=>x.cat===i.cat);if(!g)cats.push(g={cat:i.cat,items:[]});g.items.push(i)});
+ const cats=[];items.forEach(i=>{let g=cats.find(x=>x.cat===i.cat);if(!g)cats.push(g={cat:i.cat,sec:i.sec||'',items:[]});g.items.push(i)});
+ let lastSec='';const secHead=g=>{if(!g.sec||g.sec===lastSec)return '';lastSec=g.sec;return `<div class="sec"><h2>${esc(g.sec)}</h2></div>`};
  return `<div class="title"><h1>Compras</h1><p>${bought} de ${S.items.length} itens comprados. Atualiza na hora para todo mundo.</p></div>
  <div class="bar"><i style="width:${S.items.length?bought/S.items.length*100:0}%"></i></div>
  ${isAdm()?'<button class="btn fab" data-act="newitem">Adicionar item comprado</button>':''}
@@ -158,7 +159,7 @@ function vCompras(){
  <p class="muted" style="font-size:13px;margin:8px 4px 0">Compra única no dia 29/12, dividida entre ${c.n}. ${c.priced} de ${S.items.length} itens com valor. Soma = valor unitário × unidades de cada item.</p>
  <div class="search">${I.search}<input id="shopQ" type="search" placeholder="Buscar item" value="${esc(shopQ)}" aria-label="Buscar item"></div>
  <div class="seg">${[['todos','Todos'],['falta','Falta comprar'],['comprado','Comprados']].map(([k,l])=>`<button class="${shopFilter===k?'on':''}" data-shop="${k}">${l}</button>`).join('')}</div>
- ${cats.length?cats.map(g=>`<div class="cat"><span>${esc(g.cat)}</span><span>${g.items.filter(i=>i.bought).length}/${g.items.length}</span></div>
+ ${cats.length?cats.map(g=>`${secHead(g)}<div class="cat"><span>${esc(g.cat)}</span><span>${g.items.filter(i=>i.bought).length}/${g.items.length}</span></div>
   <div class="card list">${g.items.map(i=>{const t=itemTotal(i);return `<div class="item ${i.bought?'done':''}">
    <button class="ckhit" data-act="buy" data-id="${esc(i.id)}" aria-label="Marcar ${esc(i.name)} como comprado"><span class="ck ${i.bought?'on':''}">${I.check}</span></button>
    <button class="rowbtn" ${isAdm()?`data-act="item" data-id="${esc(i.id)}"`:'tabindex="-1" style="cursor:default"'}><span class="grow" style="flex:1"><span class="t" style="display:block">${esc(i.name)}</span>
@@ -237,10 +238,11 @@ function sheetItem(id){
  ${it?'<button class="btn danger" data-act="del">Apagar item</button>':''}`);
  onOk=async()=>{
   const data={cat:$('#fCat').value,qty:$('#fQty').value.trim(),price:parseNum($('#fPrice').value),units:parseNum($('#fUnits').value)};
-  if(it){if(await save(()=>db.collection('items').doc(it.id).update(data)))closeSheet()}
+  if(it){if(data.cat!==it.cat){const t=S.items.find(i=>i.cat===data.cat&&i.id!==it.id);data.catOrder=t?.catOrder??99;data.sec=t?.sec??null}
+   if(await save(()=>db.collection('items').doc(it.id).update(data)))closeSheet()}
   else{const name=$('#fName').value.trim();if(!name){toast('Dá um nome ao item.');return}
    const same=S.items.filter(i=>i.cat===data.cat);const co=same[0]?.catOrder??99;
-   if(await save(()=>db.collection('items').add({...data,name,catOrder:co,order:Math.max(0,...same.map(i=>i.order||0))+1,bought:true})))closeSheet()}};
+   if(await save(()=>db.collection('items').add({...data,name,catOrder:co,sec:same[0]?.sec??null,order:Math.max(0,...same.map(i=>i.order||0))+1,bought:true})))closeSheet()}};
  onDel=it?async()=>{if(await save(()=>db.collection('items').doc(it.id).delete()))closeSheet()}:null}
 
 function sheetMeal(id){const m=S.menu.find(x=>x.id===id);if(!m)return;
