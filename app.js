@@ -1,5 +1,5 @@
 {
-const APPV='6';
+const APPV='7';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const brl=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
@@ -82,6 +82,15 @@ function calc(){
  const priced=S.items.filter(i=>itemTotal(i)!=null).length;
  const cfg=S.config.find(c=>c.id==='compra')||{};const nota=typeof cfg.total==='number'?cfg.total:null;
  return{n,total,priced,nota,base:nota!=null?nota:total}}
+const EXTRAS=[{id:'abelha',name:'Abelha'},{id:'rhayca',name:'Rhayca'}];const DRINKS=['sofia-m','gabi','joana'];
+function calcPag(){
+ const c=calc();const g=S.config.find(x=>x.id==='pagamentos')||{};
+ const num=v=>typeof v==='number'?v:null;const ceia=num(g.ceia),beb=num(g.bebidas);
+ const nCeia=S.people.length+EXTRAS.length;const resto=Math.max(0,c.base-(ceia||0)-(beb||0));
+ const pCeia=(ceia||0)/nCeia,pBeb=(beb||0)/DRINKS.length,pResto=resto/(S.people.length||8);
+ const rows=S.people.slice().sort((a,b)=>(a.order||0)-(b.order||0)).map(p=>({id:p.id,name:p.name,val:pResto+pCeia+(DRINKS.includes(p.id)?pBeb:0),beb:DRINKS.includes(p.id)}))
+  .concat(EXTRAS.map(x=>({...x,val:pCeia,extra:true})));
+ return{ceia,beb,resto,nCeia,rows,pago:g.pago||{}}}
 
 const HOUR={'Café da manhã':[10,0],'Almoço':[14,30],'Jantar':[21,30],'Ceia da virada':[25,0]};
 function shiftTime(s){const [y,m,d]=s.day.split('-').map(Number);const h=HOUR[s.after]||[12,0];return new Date(y,m-1,d,h[0],h[1])}
@@ -157,6 +166,7 @@ function vCompras(){
   ${isAdm()?`<button class="stat" data-act="nota" style="border:0;text-align:left;color:inherit;font:inherit"><small>Valor da nota</small><b>${c.nota!=null?money(c.nota):'—'}</b><div style="font-size:13px;color:var(--blue)">${c.nota!=null?'Editar':'Adicionar'}</div></button>`:`<div class="stat"><small>Valor da nota</small><b>${c.nota!=null?money(c.nota):'—'}</b></div>`}
   <div class="stat" style="grid-column:1/-1"><small>Por pessoa (${c.n})${c.nota!=null?' · pela nota':''}</small><b style="font-size:32px">${money(c.base/c.n)}</b></div></div>
  <p class="muted" style="font-size:13px;margin:8px 4px 0">Compra única no dia 29/12, dividida entre ${c.n}. ${c.priced} de ${S.items.length} itens com valor. Soma = valor unitário × unidades de cada item.</p>
+ ${isAdm()?vPag():''}
  <div class="search">${I.search}<input id="shopQ" type="search" placeholder="Buscar item" value="${esc(shopQ)}" aria-label="Buscar item"></div>
  <div class="seg">${[['todos','Todos'],['falta','Falta comprar'],['comprado','Comprados']].map(([k,l])=>`<button class="${shopFilter===k?'on':''}" data-shop="${k}">${l}</button>`).join('')}</div>
  ${cats.length?cats.map(g=>`${secHead(g)}<div class="cat"><span>${esc(g.cat)}</span><span>${g.items.filter(i=>i.bought).length}/${g.items.length}</span></div>
@@ -166,6 +176,18 @@ function vCompras(){
    <span class="s" style="display:block">${esc(i.qty||'')}</span></span>
    <span class="price">${t!=null?`<b class="num">${money(t)}</b><span class="num">${money(i.price)} × ${esc(fmtNum(i.units))}</span>`:(isAdm()?'<span style="color:var(--blue)">Colocar valor</span>':'<span>sem valor</span>')}</span></button>
   </div>`}).join('')}</div>`).join(''):`<div class="card"><p class="empty">Nada por aqui.</p></div>`}`}
+
+function vPag(){const g=calcPag();const due=g.rows.filter(r=>r.id!==LOVE);const paid=due.filter(r=>g.pago[r.id]).length;
+ return `<div class="sec"><h2>Divisão e pagamentos</h2></div>
+ <p class="muted" style="font-size:13px;margin:-2px 4px 10px">Só a Sofia e o Marcelo veem esta parte. ${paid} de ${due.length} já pagaram.</p>
+ <div class="stats">
+  <button class="stat" data-act="pagval" data-id="ceia" style="border:0;text-align:left;color:inherit;font:inherit"><small>Ceia da virada</small><b>${g.ceia!=null?money(g.ceia):'—'}</b><div style="font-size:13px;color:var(--blue)">${g.ceia!=null?'Editar':'Adicionar'} · divide por ${g.nCeia}</div></button>
+  <button class="stat" data-act="pagval" data-id="bebidas" style="border:0;text-align:left;color:inherit;font:inherit"><small>Bebidas</small><b>${g.beb!=null?money(g.beb):'—'}</b><div style="font-size:13px;color:var(--blue)">${g.beb!=null?'Editar':'Adicionar'} · divide por ${DRINKS.length}</div></button></div>
+ <p class="muted" style="font-size:13px;margin:8px 4px 0">O resto da compra (${money(g.resto)}) divide entre ${S.people.length}. A ceia divide entre ${g.nCeia}, com Abelha e Rhayca. As bebidas, entre Sofia Miranda, Gabi e Joana.</p>
+ <div class="card list" style="margin-top:10px">${g.rows.map(r=>{const me2=r.id===LOVE;const on=!!g.pago[r.id];return `<div class="item ${on?'done':''}">
+  ${me2?'<span style="width:30px;flex:none"></span>':`<button class="ckhit" data-act="pago" data-id="${esc(r.id)}" aria-label="Marcar que ${esc(r.name)} pagou"><span class="ck ${on?'on':''}">${I.check}</span></button>`}
+  <span class="grow" style="flex:1"><span class="t" style="display:block">${esc(r.name)}</span><span class="s" style="display:block">${r.extra?'Só a ceia':r.beb?'Compra, ceia e bebidas':'Compra e ceia'}</span></span>
+  <span class="price"><b class="num">${money(r.val)}</b>${me2?'<span>recebe</span>':on?'<span>pagou</span>':''}</span></div>`}).join('')}</div>`}
 
 function vLimpeza(){
  const pairs={};S.shifts.forEach(s=>{if((s.pair||[]).includes('todos'))return;const k=pairText(s.pair||[]);pairs[k]=(pairs[k]||0)+1});
@@ -260,6 +282,10 @@ function sheetShift(id){const s=S.shifts.find(x=>x.id===id);if(!s)return;const p
  onOk=async()=>{const a=$('#fA').value,b=$('#fB').value;const pair=a==='todos'?['todos']:[a,b].filter(Boolean);
   if(await save(()=>db.collection('shifts').doc(s.id).update({when:$('#fWhen').value.trim(),pair})))closeSheet()};onDel=null}
 
+function sheetPagVal(k){const g=calcPag();const cur=k==='ceia'?g.ceia:g.beb;const t=k==='ceia'?'Valor da ceia':'Valor das bebidas';
+ openSheet(sheetHead(t)+`<div class="form"><label><span>${t}</span><input id="fPag" inputmode="decimal" value="${esc(cur!=null?fmtNum(cur):'')}" placeholder="R$ 0,00"></label></div>
+ <p class="muted" style="font-size:13px;margin:0 4px">${k==='ceia'?'Dividido entre as 8 pessoas do app, a Abelha e a Rhayca.':'Dividido entre Sofia Miranda, Gabi e Joana.'} Esse valor sai do total da compra antes de dividir o resto por 8.</p>`);
+ onOk=async()=>{const v=parseNum($('#fPag').value);if(await save(()=>db.collection('config').doc('pagamentos').set({[k]:v==null?null:Math.round(v*100)/100},{merge:true})))closeSheet()};onDel=null}
 function sheetNota(){const c=calc();
  openSheet(sheetHead('Valor da nota')+`<div class="form"><label><span>Total da nota</span><input id="fTot" inputmode="decimal" value="${esc(c.nota!=null?fmtNum(c.nota):'')}" placeholder="R$ 0,00"></label></div>
  <p class="muted" style="font-size:13px;margin:0 4px">Com a nota preenchida, a divisão por pessoa usa o valor dela. Deixe vazio para voltar a usar a soma dos itens.</p>`);
@@ -310,6 +336,9 @@ document.addEventListener('click',async e=>{
   await setB(nb);return}
  if(a==='item')return isAdm()&&sheetItem(id);
  if(a==='nota')return isAdm()&&sheetNota();
+ if(a==='pagval')return isAdm()&&sheetPagVal(id);
+ if(a==='pago'){if(!isAdm()||pend.has('pg:'+id))return;const g=S.config.find(x=>x.id==='pagamentos');const v=!(g&&g.pago&&g.pago[id]);
+  pend.add('pg:'+id);await save(()=>db.collection('config').doc('pagamentos').set({pago:{[id]:v}},{merge:true}));pend.delete('pg:'+id);return}
  if(a==='newitem')return isAdm()&&sheetItem(null);
  if(a==='meal')return sheetMeal(id);
  if(a==='editshift')return sheetShift(id);
@@ -336,7 +365,7 @@ const SEED={"menu/2026-12-30-1": {"day": "2026-12-30", "order": 1, "meal": "Caf�
   const wrap=g=>({id:g.id,exists:g.exists(),data:()=>g.data(),metadata:{fromCache:g.metadata.fromCache}});
   db={collection:name=>({
    onSnapshot:(cb,err)=>F.onSnapshot(F.collection(fdb,name),{includeMetadataChanges:true},snap=>cb({docs:snap.docs.map(wrap),metadata:{fromCache:snap.metadata.fromCache}}),err),
-   doc:id=>{const r=F.doc(fdb,name,id);return{get:async()=>wrap(await F.getDoc(r)),set:d=>F.setDoc(r,d),update:d=>F.updateDoc(r,d),delete:()=>F.deleteDoc(r)}},
+   doc:id=>{const r=F.doc(fdb,name,id);return{get:async()=>wrap(await F.getDoc(r)),set:(d,o)=>o?F.setDoc(r,d,o):F.setDoc(r,d),update:d=>F.updateDoc(r,d),delete:()=>F.deleteDoc(r)}},
    add:d=>F.addDoc(F.collection(fdb,name),d)})};
   window.__seed=async()=>{const b=F.writeBatch(fdb);for(const[p,d]of Object.entries(SEED)){const[c,i]=p.split('/');b.set(F.doc(fdb,c,i),d)}await b.commit()};
  }catch(e){clearTimeout(timer);msg('Não consegui carregar o Firebase. Confira a internet.');return}
