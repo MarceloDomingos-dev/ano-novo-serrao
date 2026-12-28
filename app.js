@@ -1,5 +1,5 @@
 {
-const APPV='7';
+const APPV='8';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const brl=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
@@ -82,7 +82,7 @@ function calc(){
  const priced=S.items.filter(i=>itemTotal(i)!=null).length;
  const cfg=S.config.find(c=>c.id==='compra')||{};const nota=typeof cfg.total==='number'?cfg.total:null;
  return{n,total,priced,nota,base:nota!=null?nota:total}}
-const EXTRAS=[{id:'abelha',name:'Abelha'},{id:'rhayca',name:'Rhayca'}];const DRINKS=['sofia-m','gabi','joana'];
+const EXTRAS=[{id:'abelha',name:'Abelha'},{id:'rhayca',name:'Rhayca'}];const DRINKS=['sofia-m','sofia-j','gabi','joana'];
 function calcPag(){
  const c=calc();const g=S.config.find(x=>x.id==='pagamentos')||{};
  const num=v=>typeof v==='number'?v:null;const ceia=num(g.ceia),beb=num(g.bebidas);
@@ -183,7 +183,7 @@ function vPag(){const g=calcPag();const due=g.rows.filter(r=>r.id!==LOVE);const 
  <div class="stats">
   <button class="stat" data-act="pagval" data-id="ceia" style="border:0;text-align:left;color:inherit;font:inherit"><small>Ceia da virada</small><b>${g.ceia!=null?money(g.ceia):'—'}</b><div style="font-size:13px;color:var(--blue)">${g.ceia!=null?'Editar':'Adicionar'} · divide por ${g.nCeia}</div></button>
   <button class="stat" data-act="pagval" data-id="bebidas" style="border:0;text-align:left;color:inherit;font:inherit"><small>Bebidas</small><b>${g.beb!=null?money(g.beb):'—'}</b><div style="font-size:13px;color:var(--blue)">${g.beb!=null?'Editar':'Adicionar'} · divide por ${DRINKS.length}</div></button></div>
- <p class="muted" style="font-size:13px;margin:8px 4px 0">O resto da compra (${money(g.resto)}) divide entre ${S.people.length}. A ceia divide entre ${g.nCeia}, com Abelha e Rhayca. As bebidas, entre Sofia Miranda, Gabi e Joana.</p>
+ <p class="muted" style="font-size:13px;margin:8px 4px 0">O resto da compra (${money(g.resto)}) divide entre ${S.people.length}. A ceia divide entre ${g.nCeia}, com Abelha e Rhayca. As bebidas, entre Sofia Miranda, Sofia Esteves, Gabi e Joana.</p>
  <div class="card list" style="margin-top:10px">${g.rows.map(r=>{const me2=r.id===LOVE;const on=!!g.pago[r.id];return `<div class="item ${on?'done':''}">
   ${me2?'<span style="width:30px;flex:none"></span>':`<button class="ckhit" data-act="pago" data-id="${esc(r.id)}" aria-label="Marcar que ${esc(r.name)} pagou"><span class="ck ${on?'on':''}">${I.check}</span></button>`}
   <span class="grow" style="flex:1"><span class="t" style="display:block">${esc(r.name)}</span><span class="s" style="display:block">${r.extra?'Só a ceia':r.beb?'Compra, ceia e bebidas':'Compra e ceia'}</span></span>
@@ -284,7 +284,7 @@ function sheetShift(id){const s=S.shifts.find(x=>x.id===id);if(!s)return;const p
 
 function sheetPagVal(k){const g=calcPag();const cur=k==='ceia'?g.ceia:g.beb;const t=k==='ceia'?'Valor da ceia':'Valor das bebidas';
  openSheet(sheetHead(t)+`<div class="form"><label><span>${t}</span><input id="fPag" inputmode="decimal" value="${esc(cur!=null?fmtNum(cur):'')}" placeholder="R$ 0,00"></label></div>
- <p class="muted" style="font-size:13px;margin:0 4px">${k==='ceia'?'Dividido entre as 8 pessoas do app, a Abelha e a Rhayca.':'Dividido entre Sofia Miranda, Gabi e Joana.'} Esse valor sai do total da compra antes de dividir o resto por 8.</p>`);
+ <p class="muted" style="font-size:13px;margin:0 4px">${k==='ceia'?'Dividido entre as 8 pessoas do app, a Abelha e a Rhayca.':'Dividido entre Sofia Miranda, Sofia Esteves, Gabi e Joana.'} Esse valor sai do total da compra antes de dividir o resto por 8.</p>`);
  onOk=async()=>{const v=parseNum($('#fPag').value);if(await save(()=>db.collection('config').doc('pagamentos').set({[k]:v==null?null:Math.round(v*100)/100},{merge:true})))closeSheet()};onDel=null}
 function sheetNota(){const c=calc();
  openSheet(sheetHead('Valor da nota')+`<div class="form"><label><span>Total da nota</span><input id="fTot" inputmode="decimal" value="${esc(c.nota!=null?fmtNum(c.nota):'')}" placeholder="R$ 0,00"></label></div>
