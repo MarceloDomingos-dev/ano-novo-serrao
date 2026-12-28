@@ -1,5 +1,5 @@
 {
-const APPV='8';
+const APPV='9';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const brl=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
@@ -83,14 +83,22 @@ function calc(){
  const cfg=S.config.find(c=>c.id==='compra')||{};const nota=typeof cfg.total==='number'?cfg.total:null;
  return{n,total,priced,nota,base:nota!=null?nota:total}}
 const EXTRAS=[{id:'abelha',name:'Abelha'},{id:'rhayca',name:'Rhayca'}];const DRINKS=['sofia-m','sofia-j','gabi','joana'];
+const CEIA_DEF=[['Risoto','arroz-arboreo-risoto',1],['Risoto','caldo-de-legumes',1],['Risoto','vinho-branco-seco',1],['Risoto','cebola',1],['Risoto','alho',0.5],['Risoto','queijo-parmesao',1],['Risoto','manteiga',0.2],['Risoto','creme-de-leite-200-g',1],
+ ['Ancho','ancho',2.4],
+ ['Pavê','leite-condensado',2],['Pavê','creme-de-leite-doces',2],['Pavê','leite-caixa-1-l',1],['Pavê','biscoito-maisena',2],['Pavê','toddy-400-g',0.25],['Pavê','amido-de-milho',0.25],['Pavê','ovos',0.25]]
+ .map(([dish,item,used],i)=>({k:'d'+i,dish,item,used}));
+const ceiaList=()=>{const g=S.config.find(x=>x.id==='ceia');return g&&Array.isArray(g.list)?g.list:CEIA_DEF};
+function ceiaRow(r){const it=r.item?S.items.find(i=>i.id===r.item):null;const name=it?it.name:(r.name||'Ingrediente');const price=it?it.price:r.price;
+ const val=price!=null&&r.used!=null?price*r.used:null;return{...r,it,name,price,val}}
+function calcCeia(){const rows=ceiaList().map(ceiaRow);return{rows,total:rows.reduce((a,r)=>a+(r.val||0),0),priced:rows.filter(r=>r.val!=null).length}}
 function calcPag(){
  const c=calc();const g=S.config.find(x=>x.id==='pagamentos')||{};
- const num=v=>typeof v==='number'?v:null;const ceia=num(g.ceia),beb=num(g.bebidas);
+ const num=v=>typeof v==='number'?v:null;const cc=calcCeia();const ceia=cc.total,beb=num(g.bebidas);
  const nCeia=S.people.length+EXTRAS.length;const resto=Math.max(0,c.base-(ceia||0)-(beb||0));
  const pCeia=(ceia||0)/nCeia,pBeb=(beb||0)/DRINKS.length,pResto=resto/(S.people.length||8);
  const rows=S.people.slice().sort((a,b)=>(a.order||0)-(b.order||0)).map(p=>({id:p.id,name:p.name,val:pResto+pCeia+(DRINKS.includes(p.id)?pBeb:0),beb:DRINKS.includes(p.id)}))
   .concat(EXTRAS.map(x=>({...x,val:pCeia,extra:true})));
- return{ceia,beb,resto,nCeia,rows,pago:g.pago||{}}}
+ return{ceia,cc,beb,resto,nCeia,rows,pago:g.pago||{}}}
 
 const HOUR={'Café da manhã':[10,0],'Almoço':[14,30],'Jantar':[21,30],'Ceia da virada':[25,0]};
 function shiftTime(s){const [y,m,d]=s.day.split('-').map(Number);const h=HOUR[s.after]||[12,0];return new Date(y,m-1,d,h[0],h[1])}
@@ -181,7 +189,7 @@ function vPag(){const g=calcPag();const due=g.rows.filter(r=>r.id!==LOVE);const 
  return `<div class="sec"><h2>Divisão e pagamentos</h2></div>
  <p class="muted" style="font-size:13px;margin:-2px 4px 10px">Só a Sofia e o Marcelo veem esta parte. ${paid} de ${due.length} já pagaram.</p>
  <div class="stats">
-  <button class="stat" data-act="pagval" data-id="ceia" style="border:0;text-align:left;color:inherit;font:inherit"><small>Ceia da virada</small><b>${g.ceia!=null?money(g.ceia):'—'}</b><div style="font-size:13px;color:var(--blue)">${g.ceia!=null?'Editar':'Adicionar'} · divide por ${g.nCeia}</div></button>
+  <button class="stat" data-act="ceia" style="border:0;text-align:left;color:inherit;font:inherit"><small>Ceia da virada</small><b>${money(g.ceia)}</b><div style="font-size:13px;color:var(--blue)">Ingredientes · divide por ${g.nCeia}</div>${g.cc.priced<g.cc.rows.length?`<div class="muted" style="font-size:12px;margin-top:2px">${g.cc.rows.length-g.cc.priced} de ${g.cc.rows.length} ingredientes sem preço</div>`:''}</button>
   <button class="stat" data-act="pagval" data-id="bebidas" style="border:0;text-align:left;color:inherit;font:inherit"><small>Bebidas</small><b>${g.beb!=null?money(g.beb):'—'}</b><div style="font-size:13px;color:var(--blue)">${g.beb!=null?'Editar':'Adicionar'} · divide por ${DRINKS.length}</div></button></div>
  <p class="muted" style="font-size:13px;margin:8px 4px 0">O resto da compra (${money(g.resto)}) divide entre ${S.people.length}. A ceia divide entre ${g.nCeia}, com Abelha e Rhayca. As bebidas, entre Sofia Miranda, Sofia Esteves, Gabi e Joana.</p>
  <div class="card list" style="margin-top:10px">${g.rows.map(r=>{const me2=r.id===LOVE;const on=!!g.pago[r.id];return `<div class="item ${on?'done':''}">
@@ -282,9 +290,34 @@ function sheetShift(id){const s=S.shifts.find(x=>x.id===id);if(!s)return;const p
  onOk=async()=>{const a=$('#fA').value,b=$('#fB').value;const pair=a==='todos'?['todos']:[a,b].filter(Boolean);
   if(await save(()=>db.collection('shifts').doc(s.id).update({when:$('#fWhen').value.trim(),pair})))closeSheet()};onDel=null}
 
-function sheetPagVal(k){const g=calcPag();const cur=k==='ceia'?g.ceia:g.beb;const t=k==='ceia'?'Valor da ceia':'Valor das bebidas';
+function sheetCeia(){const c=calcCeia();const dishes=[...new Set(c.rows.map(r=>r.dish))];
+ openSheet(`<div class="sh"><span></span><h3>Ingredientes da ceia</h3><button class="link" data-act="close" style="font-weight:600">OK</button></div>
+ <p class="muted" style="font-size:13px;margin:0 4px 12px">Valor de cada ingrediente = quantidade usada na ceia × valor unitário da lista de compras. Total ${money(c.total)}, dividido por ${S.people.length+EXTRAS.length}.${c.priced<c.rows.length?` Faltam preços em ${c.rows.length-c.priced} de ${c.rows.length}: o total só fica completo quando os preços forem preenchidos na lista.`:''}</p>
+ ${dishes.map(d=>`<div class="cat" style="position:static;background:none"><span>${esc(d)}</span><span>${money(c.rows.filter(r=>r.dish===d).reduce((a,r)=>a+(r.val||0),0))}</span></div>
+ <div class="form list">${c.rows.filter(r=>r.dish===d).map(r=>`<button data-act="ceiaing" data-id="${esc(r.k)}" style="border:0;background:none;width:100%;text-align:left;color:inherit;font:inherit"><span style="flex:1"><span style="display:block">${esc(r.name)}</span><span class="muted" style="display:block;font-size:13px">Usa ${esc(fmtNum(r.used))}${r.it?` de ${esc(fmtNum(r.it.units))} (${esc(r.it.qty||'')})`:''}</span></span><span class="num" style="font-size:15px">${r.val!=null?money(r.val):'<span class="muted">sem preço</span>'}</span></button>`).join('')}</div>`).join('')}
+ <button class="btn sec2" data-act="ceiaing" data-id="">Adicionar ingrediente</button>`);onOk=null;onDel=null}
+async function saveCeia(list){return save(()=>db.collection('config').doc('ceia').set({list}))}
+function sheetCeiaIng(k){const list=ceiaList();const r=k?list.find(x=>x.k===k):null;const dishes=[...new Set(list.map(x=>x.dish).concat(['Risoto','Ancho','Pavê']))];
+ const its=S.items.slice().sort((a,b)=>(a.catOrder||0)-(b.catOrder||0)||(a.order||0)-(b.order||0));
+ openSheet(sheetHead(r?ceiaRow(r).name:'Novo ingrediente')+`<div class="form">
+  <label><span>Prato</span><select id="cDish">${dishes.map(d=>`<option${(r?r.dish:'Risoto')===d?' selected':''}>${esc(d)}</option>`).join('')}</select></label>
+  <label><span>Ingrediente</span><select id="cItem">${its.map(i=>`<option value="${esc(i.id)}"${r&&r.item===i.id?' selected':''}>${esc(i.name)}</option>`).join('')}<option value=""${r&&!r.item?' selected':''}>Outro, fora da lista</option></select></label>
+  <label class="cOut"><span>Nome</span><input id="cName" value="${esc(r&&!r.item?r.name||'':'')}" placeholder="Ex.: sal grosso"></label>
+  <label class="cOut"><span>Valor unitário</span><input id="cPrice" inputmode="decimal" value="${esc(r&&!r.item&&r.price!=null?fmtNum(r.price):'')}" placeholder="R$ 0,00"></label>
+  <label><span>Usa na ceia</span><input id="cUsed" inputmode="decimal" value="${esc(r?fmtNum(r.used):'1')}" placeholder="1"></label></div>
+ <p class="muted" style="font-size:13px;margin:0 4px 14px" id="cHint"></p>
+ ${r?'<button class="btn danger" data-act="del">Tirar da ceia</button>':''}`);
+ const upd=()=>{const id=$('#cItem').value;const it=S.items.find(i=>i.id===id);document.querySelectorAll('.cOut').forEach(e=>e.style.display=id?'none':'');
+  $('#cHint').textContent=it?`Na lista: ${it.qty||''}, ${fmtNum(it.units)} unidade(s)${it.price!=null?`, ${money(it.price)} cada`:', ainda sem preço'}. Coloque quanto disso vai na ceia.`:'Ingrediente que não está na lista de compras: coloque o valor unitário e quantas unidades usa.'};
+ $('#cItem').addEventListener('change',upd);upd();
+ onOk=async()=>{const item=$('#cItem').value||null;const used=parseNum($('#cUsed').value);if(used==null){toast('Coloque quanto usa na ceia.');return}
+  const n={k:r?r.k:'c'+Date.now().toString(36),dish:$('#cDish').value,item,used};
+  if(!item){n.name=$('#cName').value.trim();n.price=parseNum($('#cPrice').value);if(!n.name){toast('Dá um nome ao ingrediente.');return}}
+  const nl=r?list.map(x=>x.k===r.k?n:x):list.concat([n]);if(await saveCeia(nl))sheetCeia()};
+ onDel=r?async()=>{if(await saveCeia(list.filter(x=>x.k!==r.k)))sheetCeia()}:null}
+function sheetPagVal(k){const g=calcPag();const cur=g.beb;const t='Valor das bebidas';
  openSheet(sheetHead(t)+`<div class="form"><label><span>${t}</span><input id="fPag" inputmode="decimal" value="${esc(cur!=null?fmtNum(cur):'')}" placeholder="R$ 0,00"></label></div>
- <p class="muted" style="font-size:13px;margin:0 4px">${k==='ceia'?'Dividido entre as 8 pessoas do app, a Abelha e a Rhayca.':'Dividido entre Sofia Miranda, Sofia Esteves, Gabi e Joana.'} Esse valor sai do total da compra antes de dividir o resto por 8.</p>`);
+ <p class="muted" style="font-size:13px;margin:0 4px">${'Dividido entre Sofia Miranda, Sofia Esteves, Gabi e Joana.'} Esse valor sai do total da compra antes de dividir o resto por 8.</p>`);
  onOk=async()=>{const v=parseNum($('#fPag').value);if(await save(()=>db.collection('config').doc('pagamentos').set({[k]:v==null?null:Math.round(v*100)/100},{merge:true})))closeSheet()};onDel=null}
 function sheetNota(){const c=calc();
  openSheet(sheetHead('Valor da nota')+`<div class="form"><label><span>Total da nota</span><input id="fTot" inputmode="decimal" value="${esc(c.nota!=null?fmtNum(c.nota):'')}" placeholder="R$ 0,00"></label></div>
@@ -337,6 +370,8 @@ document.addEventListener('click',async e=>{
  if(a==='item')return isAdm()&&sheetItem(id);
  if(a==='nota')return isAdm()&&sheetNota();
  if(a==='pagval')return isAdm()&&sheetPagVal(id);
+ if(a==='ceia')return isAdm()&&sheetCeia();
+ if(a==='ceiaing')return isAdm()&&sheetCeiaIng(id);
  if(a==='pago'){if(!isAdm()||pend.has('pg:'+id))return;const g=S.config.find(x=>x.id==='pagamentos');const v=!(g&&g.pago&&g.pago[id]);
   pend.add('pg:'+id);await save(()=>db.collection('config').doc('pagamentos').set({pago:{[id]:v}},{merge:true}));pend.delete('pg:'+id);return}
  if(a==='newitem')return isAdm()&&sheetItem(null);
